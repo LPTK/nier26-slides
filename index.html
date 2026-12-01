@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pattern-Oriented Programming in MLscript — NIER 2026</title>
+    <script type="module" crossorigin src="./assets/index-DwpHPmRR.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/constant-DcdRKkfi.js">
+    <link rel="modulepreload" crossorigin href="./assets/number-CyEKjsOc.js">
+    <link rel="modulepreload" crossorigin href="./assets/parse-BTHqNbp8.js">
+    <link rel="modulepreload" crossorigin href="./assets/inspect-B_nW-nYk.js">
+    <link rel="modulepreload" crossorigin href="./assets/output-ELxGKPy0.js">
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-PPVm8Dsz.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-THQKk4S5.css">
+  </head>
+  <body>
+    <div class="reveal">
+      <div class="slides">
+        <!-- ═══════════════════════════════ Opening ═══════════════════════════════ -->
+
+        <section class="title-slide">
+          <p class="kicker">APLAS-NIER 2026 · HKUST · 1 December 2026</p>
+          <h1>Pattern-Oriented Programming <span class="accent">in MLscript</span></h1>
+          <p class="authors">Lionel Parreaux · Luyu Cheng</p>
+          <p class="affiliation">TACO Lab, The Hong Kong University of Science and Technology</p>
+          <pre class="mls signature">
+pattern Step  = Ctx(Redex)
+pattern Steps = Step &gt;&gt; Steps | _</pre
+          >
+          <div class="slides-link">
+            <img src="./qr-code.svg" alt="QR code of the slides' address" />
+            <p>These slides, with live code:<br /><span class="address">lptk.github.io/nier26-slides</span></p>
+          </div>
+          <aside class="notes">
+            30-minute slot. The budgets in these notes add up to just under 26 minutes; skipping the trace
+            (slide 17), the call-by-name variant (19) and the details of the parser (24) brings the talk to about
+            24. Every code box in this deck is live: it is compiled and
+            run in the browser, and can be edited (click, type, ⌘S; Escape gives the arrow keys back). The two lines
+            at the bottom are where the talk ends up: a complete small-step evaluator.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">Who we are</p>
+          <h2>The TACO Lab at HKUST</h2>
+          <div class="cols" style="--cols: 1fr 1.08fr">
+            <div>
+              <p class="lede">
+                <strong>T</strong>ypes, <strong>A</strong>bstraction, <strong>C</strong>ompilers
+                <br/>
+                &nbsp;&nbsp;
+                &amp;
+                <strong>O</strong>ptimization
+              </p>
+              <ul class="tight">
+                <li>Advanced type systems,
+                  <br/>for safer, more reliable, and faster software</li>
+                <li>New language features
+                  <br/>that enable powerful abstractions</li>
+                <li>New compilation and optimization techniques
+                  <br/>for high-level programs</li>
+              </ul>
+              <p class="note">
+                We design and implement new languages,
+                <br/>
+                meant to be useful for programmers.
+                <br/>
+                The main one is
+                <strong>MLscript</strong>.
+              </p>
+            </div>
+            <div>
+              <ul class="members">
+                <li><img src="./people/lionel-parreaux.jpg" alt="" /><b>Lionel Parreaux</b><span>PI</span></li>
+                <li><img src="./people/john-lam.jpg" alt="" /><b>John Lam</b></li>
+                <li><img src="./people/chun-yin-chau.jpg" alt="" /><b>Chun Yin Chau</b></li>
+                <li><img src="./people/cunyuan-gao.jpg" alt="" /><b>Cunyuan Gao</b></li>
+                <li><img src="./people/anto-chen.jpg" alt="" /><b>Anto Chen</b></li>
+                <li><img src="./people/anson-yeung.jpg" alt="" /><b>Anson Yeung</b></li>
+                <li><img src="./people/david-mak.jpg" alt="" /><b>David Mak</b></li>
+                <li><img src="./people/heung-tung-au.jpg" alt="" /><b>Heung Tung Au</b></li>
+                <li><img src="./people/mark-ng.png" alt="" /><b>Mark Ng</b></li>
+                <li><img src="./people/maxime-mulder.jpg" alt="" /><b>Maxime Mulder</b></li>
+              </ul>
+              <p class="small muted center">
+                Nine PhD students.
+                Alumni: Luyu Cheng (PhD), Andong Fan, Ishan Bhanuka, Ruqing Yang (MPhil).
+              </p>
+            </div>
+          </div>
+          <aside class="notes">
+            Thirty seconds. The programming-languages group of HKUST's Department of Computer Science and
+            Engineering, started in 2021. Three themes: types, language features, compilation.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">Who we are</p>
+          <h2>Recent work from the lab</h2>
+          <div class="cols">
+            <ul class="papers compact">
+              <li class="today"><span class="venue">OOPSLA '26</span><span>Programming with Composable Recursive Patterns and Transformations</span></li>
+              <li><span class="venue">OOPSLA '26</span><span>Modular Type Safety for Traits with Extensible Variants and Deep Pattern Matching</span></li>
+              <li><span class="venue">ICFP '26</span><span>First-Class Constrained Types <em class="award">Distinguished Paper</em></span></li>
+              <li><span class="venue">ECOOP '26</span><span>A Simple Recipe for Writing Decent Recursive Descent Parsers <em class="award artifact">Distinguished Artifact</em></span></li>
+              <li><span class="venue">POPL '26</span><span>The Simple Essence of Boolean-Algebraic Subtyping</span></li>
+              <li><span class="venue">OOPSLA '25</span><span>A Lightweight Type-and-Effect System for Invalidation Safety <em class="award artifact">Distinguished Artifact</em></span></li>
+              <li><span class="venue">GPCE '24</span><span>Seamless Scope-Safe Metaprogramming Through Polymorphic Subtype Inference</span></li>
+              <li><span class="venue">OOPSLA '24</span><span>The Ultimate Conditional Syntax <em class="award">Distinguished Paper</em></span></li>
+            </ul>
+            <ul class="papers compact">
+              <li><span class="venue">OOPSLA '24</span><span>Fast and Optimal Extraction for Sparse Equality Graphs <em class="award">Distinguished Paper</em></span></li>
+              <li><span class="venue">ICFP '24</span><span>The Long Way to Deforestation <em class="award">Distinguished Paper</em></span></li>
+              <li><span class="venue">FLOPS '24</span><span>Being Lazy When It Counts</span></li>
+              <li><span class="venue">POPL '24</span><span>When Subtyping Constraints Liberate</span></li>
+              <li><span class="venue">OOPSLA '23</span><span>Getting into the Flow</span></li>
+              <li><span class="venue">ECOOP '23</span><span>super-Charging Object-Oriented Programming Through Precise Typing of Open Recursion <em class="award artifact">Distinguished Artifact</em></span></li>
+              <li><span class="venue">OOPSLA '22</span><span>MLstruct: Principal Type Inference in a Boolean Algebra of Structural Types</span></li>
+              <li><span class="venue">OOPSLA '22</span><span>A case for DOT: Theoretical Foundations for Objects With Pattern Matching and GADT-style Reasoning</span></li>
+            </ul>
+          </div>
+          <aside class="notes">
+            Thirty seconds; do not read the list. Seven distinguished paper and artifact awards since 2023. The
+            highlighted paper is the one today's talk builds on; the conditional syntax paper (OOPSLA '24) is the
+            syntax that patterns plug into.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">Who we are</p>
+          <h2>About ourselves</h2>
+          <div class="cols people">
+            <div class="person">
+              <div class="who">
+                <img class="avatar" src="./people/lionel-parreaux.jpg" alt="Lionel Parreaux" />
+                <div>
+                  <h3>Lionel Parreaux</h3>
+                  <p class="role">Assistant Professor at HKUST since 2021 · leads the TACO Lab</p>
+                </div>
+              </div>
+              <ul class="tight">
+                <li>PhD from EPFL (2020): Squid, type-safe metaprogramming for Scala</li>
+                <li>Type inference with subtyping
+                <!-- <em>The Simple Essence of Algebraic Subtyping</em>,  -->
+                <br/>
+                <em>MLstruct,
+                SuperF, SuperOOP, etc.
+                </em>
+                </li>
+                <li>Designs MLscript and its compiler</li>
+              </ul>
+            </div>
+            <div class="person">
+              <div class="who">
+                <img class="avatar" src="./people/luyu-cheng.jpg" alt="Luyu Cheng" />
+                <div>
+                  <h3>Luyu Cheng</h3>
+                  <p class="role">PhD at HKUST, 2021–2026 · TACO Lab</p>
+                </div>
+              </div>
+              <ul class="tight">
+                <li><em>The Ultimate Conditional Syntax (OOPSLA)</em> <em class="award">Distinguished Paper</em></li>
+                <li><em>A Simple Recipe for Writing Decent Recursive Descent Parsers
+                (ECOOP)</em> <em class="award artifact">Distinguished Artifact</em></li>
+                <li><em>Programming with Composable Recursive Patterns and Transformations
+                (OOPSLA)</em></li>
+              </ul>
+            </div>
+          </div>
+          <p class="center muted">
+            Today's talk builds on the last of these papers (OOPSLA '26), with Florent Ferrari and Michael D. Adams.
+            <br/>
+            and on the <em>Recho</em> project, a live code environment (UIST '26), with by Bairui Su and April Yi Wang.
+          </p>
+          <aside class="notes">Thirty seconds.</aside>
+        </section>
+
+        <section>
+          <p class="kicker">Context</p>
+          <h2>MLscript in one slide</h2>
+          <div class="cards three">
+            <div class="card">
+              <h4>ML meets objects</h4>
+              <p>Functions, classes, modules and algebraic data, compiled to JavaScript and WebAssembly.</p>
+            </div>
+            <div class="card">
+              <h4>Types as a Boolean algebra</h4>
+              <p>Unions, intersections and negations, with principal type inference.</p>
+            </div>
+            <div class="card">
+              <h4>Conditionals that split</h4>
+              <p><code>if … is … and … then</code>: tests and matches share one syntax.</p>
+            </div>
+          </div>
+          <script type="text/x-mlscript" class="recho">
+            fun describe(x) = if x is
+              Int and
+                x < 0 then "negative"
+                x > 9 then "big"
+                else "a digit"
+              Str then "a string"
+              else "something else"
+
+            echo(describe(-3), "·", describe(7), "·", describe("seven"))
+          </script>
+          <aside class="notes">
+            One minute. This box is live. `x is Int` is an expression; `if` splits on conditions that share a
+            prefix. Everything after `is` is a pattern, and patterns are what the rest of the talk is about.
+            The type checker of the current compiler is being rebuilt; today is about the dynamic semantics and
+            compilation of patterns.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">Motivation</p>
+          <h2>What we write in papers, and what we write in code</h2>
+          <div class="cols" style="--cols: 1fr 1.6fr">
+            <div>
+              <p class="label">On paper</p>
+              <div class="math">
+                <p><i>v</i> ::= λ<i>x</i>. <i>t</i> | <i>n</i></p>
+                <p><i>E</i> ::= □ | <i>E</i> <i>t</i> | <i>v</i> <i>E</i> | <i>E</i> + <i>t</i> | <i>v</i> + <i>E</i></p>
+                <p class="gap">(λ<i>x</i>. <i>t</i>) <i>v</i> -> <i>t</i>[<i>v</i>/<i>x</i>]</p>
+                <p><i>n</i><sub>1</sub> + <i>n</i><sub>2</sub> -> <i>n</i></p>
+                <p class="gap"><i>E</i>[<i>r</i>] -> <i>E</i>[<i>r′</i>] &nbsp; if &nbsp; <i>r</i> -> <i>r′</i></p>
+              </div>
+            </div>
+            <div>
+              <p class="label">In an ML</p>
+              <pre class="ocaml compact">
+let rec step = function
+  | App (Abs (x, b), v) when is_value v -> Some (subst b x v)
+  | Add (Lit a, Lit b) -> Some (Lit (a + b))
+  | App (f, a) when is_value f ->
+      Option.map (fun a' -> App (f, a')) (step a)
+  | App (f, a) -> Option.map (fun f' -> App (f', a)) (step f)
+  | Add (a, b) when is_value a ->
+      Option.map (fun b' -> Add (a, b')) (step b)
+  | Add (a, b) -> Option.map (fun a' -> Add (a', b)) (step a)
+  | _ -> None</pre
+              >
+            </div>
+          </div>
+          <p class="note">
+            In code:
+            <em>
+            patterns cannot be <strong>named</strong>, <strong>parameterized</strong> or <strong>composed</strong>.
+            </em>
+            <br/>
+            The definitions of values, contexts, and redexes are intertwined with 
+            pure but "imperative"-looking functions.
+          </p>
+          <p class="small muted">
+            Partial answers: views (Wadler '87), active patterns (F#, Scala), pattern synonyms (Haskell – no recursion), CDuce
+            (recursive patterns that are types – no composable transformations), XSLT (a language of its own).
+          </p>
+          <aside class="notes">
+            Ninety seconds. The paper version names three things: values, evaluation contexts, redexes, and one rule
+            combines them. The code has none of those names. `is_value` is a function, so it cannot appear inside a
+            pattern; the context grammar became four congruence cases; plugging became `Option.map`. Existing
+            features each recover a part: views and active patterns run a function inside a pattern; pattern
+            synonyms name patterns. CDuce is the closest: recursive, set-theoretic patterns that are also types,
+            but it needs types at run time and its patterns do not compose transformations. We want all of it,
+            and we want the compiler to still see through it.
+          </aside>
+        </section>
+
+        <!-- ═══════════════════════ 1 · First-class patterns ═══════════════════════ -->
+
+        <section>
+          <p class="kicker">1 · First-class patterns</p>
+          <h2>Patterns are definitions, and form a Boolean algebra</h2>
+          <script type="text/x-mlscript" class="recho">
+            pattern Weekend = "Sat" | "Sun"
+
+            pattern Digit = 0 ..= 9
+
+            pattern NonZeroDigit = Digit & ~0
+
+            echo("Sun" is Weekend, 7 is NonZeroDigit, 0 is NonZeroDigit)
+          </script>
+          <div class="cards three legend">
+            <div class="card"><code>P | Q</code><p>union</p></div>
+            <div class="card"><code>P & Q</code><p>intersection</p></div>
+            <div class="card"><code>~P</code><p>complement</p></div>
+          </div>
+          <p class="center muted">A named pattern goes wherever a pattern goes: after <code>is</code>, in <code>if</code> branches, inside other patterns.</p>
+          <aside class="notes">
+            One minute. `pattern` is a definition form like `fun`. Literals, ranges, classes are patterns; the three
+            connectives combine them. Try editing: `Digit & ~(0 | 1)`.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">1 · First-class patterns</p>
+          <h2>Patterns compute: they are partial functions</h2>
+          <script type="text/x-mlscript" class="recho">
+            pattern Percent = ((0 ..= 100) as n) => n / 100
+
+            Percent(42) |> echo
+
+            pattern Sum =
+              | (Int as n)       => n
+              | [Sum(a), Sum(b)] => a + b
+
+            [[1, 2], [3, [4, 5]]] |> Sum |> echo
+          </script>
+          <div class="cols">
+            <p class="note"><code>P =&gt; e</code> matches with <code>P</code>, then outputs <code>e</code>. Matching can fail; when it succeeds, it returns a value.</p>
+            <p class="note">Patterns are recursive. In <code>P | Q</code>, the first alternative that matches provides the output.</p>
+          </div>
+          <aside class="notes">
+            Ninety seconds. `Percent(p)` binds p to the output, not to the matched value. `Sum` is a fold written
+            as a pattern: sub-patterns `Sum(a)` and `Sum(b)` bind the outputs of the recursive matches. So a
+            pattern has an input language and a transformation. Try `420 is Percent`.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">1 · First-class patterns</p>
+          <h2>Patterns take patterns as parameters</h2>
+          <script type="text/x-mlscript" class="recho" id="many">
+            pattern Many(pattern P) = P ~ (Many(P) | "")
+
+            pattern Digit = "0" ..= "9"
+
+            pattern Decimal = Many(Digit) ~ ("" | "." ~ Many(Digit))
+
+            echo("3.14" is Decimal, "42" is Decimal, "3." is Decimal)
+          </script>
+          <div class="cols">
+            <p class="note"><code>Many</code> is a higher-order pattern: one or more repetitions of whatever <code>P</code> matches.</p>
+            <p class="note"><code>P ~ Q</code> matches a string made of a <code>P</code> part followed by a <code>Q</code> part.</p>
+          </div>
+          <aside class="notes">
+            One minute. This is a regular-expression library in one line, and it is not built in: `Many` is user
+            code. The same mechanism will give us evaluation contexts.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">1 · First-class patterns</p>
+          <h2>Patterns compose</h2>
+          <script type="text/x-mlscript" class="recho" data-uses="many">
+            pattern Nat = (Many(Digit) as s) => parseInt(s, 10)
+
+            pattern Port = Nat >> (1 ..= 65535)
+
+            echo("8080" is Port, "99999" is Port, "http" is Port)
+
+            if "8080" is Port(p) then echo("next port:", p + 1)
+          </script>
+          <div class="cols" style="--cols: 1.3fr 1fr">
+            <p class="note"><code>P &gt;&gt; Q</code> matches with <code>P</code>, then matches <em>the output of</em> <code>P</code> with <code>Q</code>: composition of partial functions.</p>
+            <p class="note">Parse, don't validate: <code>Port</code> takes a string and yields a number in range.</p>
+          </div>
+          <aside class="notes">
+            One minute. `as` binds a name to what a pattern outputs: `Many(Digit) as s`. `&gt;&gt;` feeds that
+            output to another pattern. This is the last ingredient. Named, Boolean, transforming, recursive,
+            higher-order, composable.
+          </aside>
+        </section>
+
+        <!-- ═══════════════════════ 2 · Programs as patterns ═══════════════════════ -->
+
+        <section>
+          <p class="kicker">2 · Programs as patterns</p>
+          <h2>A small language to play with</h2>
+          <pre class="mls">
+data class Term with
+  constructor
+    Lit(value: Int)
+    Var(name: Str)
+    Add(lhs: Term, rhs: Term)
+    Mul(lhs: Term, rhs: Term)
+    Abs(param: Str, body: Term)
+    App(lhs: Term, rhs: Term)</pre
+          >
+          <script type="text/x-mlscript" class="recho" id="terms" data-size="small">
+            let inc   = Abs("n", Add(Var("n"), Lit(1)))
+            let twice = Abs("f", Abs("x", App(Var("f"), App(Var("f"), Var("x")))))
+            let demo  = App(App(twice, inc), Add(Lit(1), Lit(2)))
+
+            demo |> show |> echo("demo =", _)
+          </script>
+          <aside class="notes">
+            Thirty seconds. Arithmetic plus lambda calculus. `show` and a substitution function `subst` are defined
+            off-slide; they are ordinary functions. From here on, no more plumbing.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">2 · Programs as patterns</p>
+          <h2>Rewrite rules are patterns</h2>
+          <script type="text/x-mlscript" class="recho" id="simplify">
+            pattern Simplify =
+              | Add(e, Lit(0))      => e
+              | Mul(e, Lit(1))      => e
+              | Mul(_, Lit(0))      => Lit(0)
+              | Add(Lit(a), Lit(b)) => Lit(a + b)
+              | Mul(Lit(a), Lit(b)) => Lit(a * b)
+
+            let e = Mul(Var("x"), Lit(1))
+
+            echo("Simplify: ", e |> show, " -> ", Simplify(e) |> show)
+          </script>
+            <!-- echo(show(e), "->", show(Simplify(e))) -->
+          <p class="note">One rule per line, left-hand side to right-hand side. <code>Simplify</code> only looks at the root of a term.</p>
+          <aside class="notes">
+            One minute. A warm-up before evaluation: algebraic simplification of terms with variables. This rewrites
+            the root. `x * 1 + 0` would simplify once; `(x * 1) + y` would not match at all: nobody walks the tree.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">2 · Programs as patterns</p>
+          <h2>Walking the tree</h2>
+          <script type="text/x-mlscript" class="recho" data-uses="simplify" data-size="small">
+            pattern Step =
+              | Simplify
+              | Add(Step as res, rhs) => Add(res, rhs)
+              | Add(lhs, Step as res) => Add(lhs, res)
+
+            let e = Add(Var("y"), Add(Var("x"), Lit(0)))
+
+            echo("Simplify: ", e |> show, " -> ", e |> Step |> show)
+          </script>
+          <div class="shorthand">
+            <pre class="mls">Add(Step, _)</pre>
+            <span>is short for</span>
+            <pre class="mls">Add(Step as res, rhs) => Add(res, rhs)</pre>
+          </div>
+          <p class="note">
+            Every pattern has an <em>output</em>: by default, the value it matched.
+            <br/>
+            A constructor pattern outputs the
+            constructor <strong>rebuilt around the outputs of its subpatterns</strong>;
+            <br/>
+            when none of them
+            transforms, it outputs the matched object itself.
+          </p>
+          <aside class="notes">
+            Forty-five seconds. To rewrite below the root, write the congruence rule: match an `Add` whose left
+            operand steps, name the result, rebuild the `Add`. These are the `Option.map` cases of the ML function.
+            Rebuilding is what one always writes, so it is what a constructor pattern does when its subpatterns
+            transform. A pattern without any transformation, such as `Add(_, Lit)`, returns the object it was
+            given: no copy.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">2 · Programs as patterns</p>
+          <h2>Repeating</h2>
+          <script type="text/x-mlscript" class="recho" data-uses="simplify" data-size="small">
+            pattern Step =
+              | Simplify
+              | Add(Step, _) | Add(_, Step)
+              | Mul(Step, _) | Mul(_, Step)
+
+            pattern Steps = Step >> Steps | _
+
+            let e = Add(Mul(Var("x"), Add(Lit(1), Lit(0))), Mul(Var("y"), Lit(0)))
+
+            if e is Step(e')  then echo(show(e), "-> ", show(e'))
+
+            if e is Steps(e') then echo(show(e), "->*", show(e'))
+          </script>
+          <div class="cols">
+            <p class="note">The congruence rules in short form: <strong>two per binary constructor</strong>, for every constructor of the language.</p>
+            <p class="note"><code>Steps</code> feeds the output of a step back to itself; <code>_</code> returns the term when no step applies. A <strong>fixed point</strong>.</p>
+          </div>
+          <aside class="notes">
+            One minute. `Step &gt;&gt; Steps | _` reads (Step &gt;&gt; Steps) | _: take a step and go on from its output, or
+            stop here. But look at the four congruence alternatives: two per binary constructor, and they say
+            nothing about order. This boilerplate is what evaluation contexts are for.
+          </aside>
+        </section>
+
+        <!-- ═════════════════════ 3 · A lambda-calculus evaluator ═════════════════════ -->
+
+        <section>
+          <p class="kicker">3 · A call-by-value evaluator</p>
+          <h2>Evaluation contexts are a higher-order pattern</h2>
+          <div class="math inline">
+            <span><i>v</i> ::= λ<i>x</i>. <i>t</i> | <i>n</i></span>
+            <span><i>E</i> ::= □ | <i>E</i> + <i>t</i> | <i>v</i> + <i>E</i> | <i>E</i> <i>t</i> | <i>v</i> <i>E</i></span>
+          </div>
+          <script type="text/x-mlscript" class="recho" id="ctx" data-uses="terms">
+            pattern Value = Abs | Lit
+
+            pattern Ctx(pattern Hole) =
+              | Hole
+              | Add(Ctx(Hole), _) | Add(Value, Ctx(Hole))
+              | App(Ctx(Hole), _) | App(Value, Ctx(Hole))
+
+            let t = Add(Lit(1), App(Var("f"), Lit(2)))
+
+            echo(show(t), "is stuck on a variable:", t is Ctx(Var))
+          </script>
+          <aside class="notes">
+            Ninety seconds; go slowly, this is the key slide. `Value` names a set of terms. `Ctx` takes the pattern
+            for the hole as a parameter and says where evaluation may happen: here, or in the left operand, or in
+            the right operand once the left one is a value. That is call-by-value, left to right, read off the
+            grammar above. `Ctx(Var)`: the next thing to evaluate is a variable.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">3 · A call-by-value evaluator</p>
+          <h2>One step: a redex in a context</h2>
+          <script type="text/x-mlscript" class="recho" id="step" data-uses="ctx">
+            pattern Redex =
+              | App(Abs(x, body), Value as arg) => subst(body, x, arg)
+              | Add(Lit(a), Lit(b))             => Lit(a + b)
+
+            pattern Step = Ctx(Redex)
+
+            let t = App(inc, Add(Lit(1), Lit(2)))
+
+            echo("Reduce: ", t |> show, " -> ", Step(t) |> show)
+          </script>
+          <div class="decompose">
+            <span class="ctx">(λn. n + 1) </span><span class="redex">(1 + 2)</span>
+            <span class="arrow">-></span>
+            <span class="ctx">(λn. n + 1) </span><span class="redex">3</span>
+            <span class="caption"><b class="ctx">Ctx</b> finds the place and rebuilds around it; <b class="redex">Redex</b> rewrites it.</span>
+          </div>
+          <aside class="notes">
+            Ninety seconds. `Redex` says what reduces: beta with a value argument, and addition of literals.
+            `Ctx(Redex)` plugs one pattern into the other: E[r] -> E[r']. Nobody wrote a tree walk or an Option.map.
+            The argument reduces first, because `App(Value, Ctx(Hole))` is the only alternative that applies.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">3 · A call-by-value evaluator</p>
+          <h2>Patterns in ordinary code</h2>
+          <script type="text/x-mlscript" class="recho" data-uses="step" data-size="small">
+            fun trace(t) = if t is
+              Step(t') then
+                echo("->", show(t'))
+                trace(t')
+              else echo("∎", "no more steps")
+
+            trace(demo)
+          </script>
+          <aside class="notes">
+            Forty-five seconds. `demo` is `twice inc (1 + 2)`. Read the trace: the function position reduces, then
+            the argument, then beta twice, with additions in between. Can be skipped if time is short.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">3 · A call-by-value evaluator</p>
+          <h2>All the steps: a fixed point</h2>
+          <script type="text/x-mlscript" class="recho" id="eval" data-uses="step">
+            pattern Steps = Step >> Steps | _
+
+            fun eval(t) = if t is Steps(t') and
+              t' is Value then echo("Ok: ",    show(t'))
+              else             echo("Stuck: ", show(t'))
+
+            eval(demo)
+
+            eval(App(inc, Var("oops")))
+          </script>
+          <p class="note">
+            Values, contexts, redexes, one step, all steps: <strong>five definitions</strong>, each one a line of the
+            paper semantics.
+          </p>
+          <aside class="notes">
+            One minute. The same fixed point as in the warm-up. The whole evaluator is Value, Ctx, Redex, Step,
+            Steps. Compare with the ML function from the motivation slide.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">3 · A call-by-value evaluator</p>
+          <h2>Different evaluation strategy</h2>
+          <script type="text/x-mlscript" class="recho" data-uses="terms" data-size="small">
+            pattern Ctx(pattern Hole) =
+              | Hole
+              | Add(Ctx(Hole), _) | Add(Lit, Ctx(Hole))
+              | App(Ctx(Hole), _)
+
+            pattern Redex =
+              | App(Abs(x, body), arg) => subst(body, x, arg)
+              | Add(Lit(a), Lit(b))    => Lit(a + b)
+
+            pattern Step = Ctx(Redex)
+
+            pattern Steps = Step >> Steps | _
+
+            let omega = App(Abs("x", App(Var("x"), Var("x"))), Abs("x", App(Var("x"), Var("x"))))
+
+            App(Abs("x", Lit(42)), omega) |> Steps |> show |> echo("call-by-name: ", _)
+          </script>
+          <aside class="notes">
+            Forty-five seconds; skip if late. Call-by-name: contexts no longer descend into arguments, and beta no
+            longer asks for a value. Two lines changed. Under call-by-value this term loops forever.
+          </aside>
+        </section>
+
+        <!-- ═══════════════════════════ 4 · Efficiency ═══════════════════════════ -->
+
+        <section>
+          <p class="kicker">4 · Making it fast</p>
+          <h2>Compiled one-pass matching (no backtracking)</h2>
+          <!-- The two patterns of the slide. They refer to each other, and a notebook compiles each block on
+               its own, so they are defined together in a module. -->
+          <script type="text/x-mlscript" id="logic">
+            data
+              class
+                And(lhs, rhs)
+                Or(lhs, rhs)
+                Not(arg)
+
+            module Logic with
+              pattern Truthy =
+                | true | Not(Falsy)
+                | And(Truthy, Truthy)
+                | Or(Truthy, Truthy)
+                | Or(Truthy, Falsy) | Or(Falsy, Truthy)
+              pattern Falsy =
+                | false | Not(Truthy)
+                | Or(Falsy, Falsy)
+                | And(Falsy, Falsy)
+                | And(Falsy, Truthy) | And(Truthy, Falsy)
+
+            open Logic.{ Truthy, Falsy }
+          </script>
+          <div class="cols">
+            <pre class="mls compact">
+pattern Truthy =
+  | true | Not(Falsy)
+  | And(Truthy, Truthy)
+  | Or(Truthy, Truthy)
+  | Or(Truthy, Falsy) | Or(Falsy, Truthy)</pre
+            >
+            <pre class="mls compact">
+pattern Falsy =
+  | false | Not(Truthy)
+  | Or(Falsy, Falsy)
+  | And(Falsy, Falsy)
+  | And(Falsy, Truthy) | And(Truthy, Falsy)</pre
+            >
+          </div>
+          <script type="text/x-mlscript" class="recho" data-uses="logic" data-size="small">
+            fun nest(n) = if n == 0 then true else Or(nest(n - 1), false)
+
+            let e = nest(22)   // ((true or false) or false) or …
+
+            timed("naive:   ", () => e is Truthy)
+
+            timed("one pass:", () => e is @compile Truthy)
+          </script>
+          <p class="note">
+            Read naively, <code>Or(Truthy, Truthy)</code> matches the left operand, fails on the right one, and the
+            next alternative starts over. Compiled, each node is tested <strong>once</strong>, against all candidate
+            patterns together. On inputs of 100,000 nodes: 3.2 constructor checks per node, against 814
+            <span class="muted">(OOPSLA '26)</span>.
+          </p>
+          <aside class="notes">
+            One minute. Before fixed points, a single match. Two patterns that evaluate a Boolean expression: the
+            terms that are true, the terms that are false. Alternatives overlap, so the naive semantics backtracks,
+            and time doubles with each level of nesting: change 22 to 23. Do not go above 26. The compiled matcher
+            visits each node once and computes which of the candidate patterns match it: linear in the size of the
+            input. This is the main result of the OOPSLA '26 paper, and the numbers on the slide are its benchmark
+            on these two patterns, at 100,000 nodes. It is not free: building outputs costs 4 to 12 times a
+            check-only match, and specialized validators such as ArkType are faster on some benchmarks.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">4 · Making it fast</p>
+          <h2>The catch: read naively, every step starts at the root</h2>
+          <div class="cols" style="--cols: 1fr 1.15fr">
+            <svg class="spine" viewBox="0 0 470 440" role="img" aria-label="A deep term: each step walks from the root down to the redex, then rebuilds the path back up to the root">
+              <defs>
+                <marker id="arrowDown" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" /></marker>
+                <marker id="arrowUp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" /></marker>
+              </defs>
+              <g class="edges">
+                <path d="M330 80 L260 160 L190 240 L120 320" />
+                <path d="M330 80 L390 160 M260 160 L320 240 M190 240 L250 320 M120 320 L70 400 M120 320 L170 400" />
+              </g>
+              <g class="nodes">
+                <circle cx="330" cy="80" r="22" /><circle cx="260" cy="160" r="22" /><circle cx="190" cy="240" r="22" />
+                <circle class="redex" cx="120" cy="320" r="22" />
+              </g>
+              <g class="labels">
+                <text x="330" y="88">+</text><text x="260" y="168">+</text><text x="190" y="248">+</text><text x="120" y="328">+</text>
+                <text x="390" y="186">5</text><text x="320" y="266">4</text><text x="250" y="346">3</text>
+                <text x="70" y="426">1</text><text x="170" y="426">2</text>
+              </g>
+              <g class="walk">
+                <path d="M292 54 L88 288" marker-end="url(#arrowDown)" />
+                <path class="up" d="M58 262 L262 28" marker-end="url(#arrowUp)" />
+                <text x="6" y="36">1 · find the redex</text>
+                <text x="6" y="68" class="upText">2 · rebuild the path</text>
+              </g>
+            </svg>
+            <div>
+              <p class="lede"><code>Steps</code> matches <code>Step</code> on the whole term, again and again.</p>
+              <ul>
+                <li>Each step walks from the root to the redex, and allocates the path back up.</li>
+                <li>The next redex is usually right next to the previous one.</li>
+                <li>Cost: at least <strong>steps × depth</strong>.</li>
+              </ul>
+              <p class="note">A hand-written evaluator would keep its place. Can the compiler do it for us?</p>
+            </div>
+          </div>
+          <aside class="notes">
+            One minute. This is the honest objection to small-step semantics as a program. The declarative reading of
+            a fixed-point pattern re-decomposes the whole term at each iteration.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">4 · Making it fast</p>
+          <h2><code>@compile</code> turns the fixed point into a machine</h2>
+          <script type="text/x-mlscript" class="recho" data-uses="step" data-size="small">
+            pattern Steps     = Step >> Steps | _
+
+            pattern FastSteps = @compile (Step >> FastSteps | _)
+
+            fun sum(n) = if n == 1 then Lit(1) else Add(sum(n - 1), Lit(n))
+
+            let big = sum(400)   // (((1 + 2) + 3) + …) + 400
+
+            timed("naive:   ", () => if big is Steps(Lit(n)) then n)
+
+            timed("compiled:", () => if big is FastSteps(Lit(n)) then n)
+          </script>
+          <p class="note">Same definition, same result. The compiled matcher is linear in the size of the term plus the work of the rewrites.</p>
+          <aside class="notes">
+            Ninety seconds. Same pattern, one annotation. Change 400 to 800 live: the naive time grows much faster
+            than linearly, the compiled one doubles. Do not go much above 800: the naive version takes seconds.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">4 · Making it fast</p>
+          <h2>What the compiler generates: a refocusing machine</h2>
+          <div class="cols" style="--cols: 1.25fr 1fr">
+            <table class="machine">
+              <thead>
+                <tr><th>focus</th><th>stack of frames</th><th></th></tr>
+              </thead>
+              <tbody>
+                <tr><td>((1 + 2) + 3) + 4</td><td></td><td>search ↓</td></tr>
+                <tr><td>(1 + 2) + 3</td><td>□ + 4</td><td>search ↓</td></tr>
+                <tr><td><mark>1 + 2</mark></td><td>□ + 3 · □ + 4</td><td>contract</td></tr>
+                <tr><td>3</td><td>□ + 3 · □ + 4</td><td>pop ↑</td></tr>
+                <tr><td><mark>3 + 3</mark></td><td>□ + 4</td><td>contract</td></tr>
+                <tr><td>6</td><td>□ + 4</td><td>pop ↑</td></tr>
+                <tr><td><mark>6 + 4</mark></td><td></td><td>contract</td></tr>
+                <tr><td>10</td><td></td><td>done</td></tr>
+              </tbody>
+            </table>
+            <div>
+              <ul>
+                <li>State: a focused subterm and a stack of one-hole frames.</li>
+                <li>After a rewrite, the search resumes <strong>at the rewrite</strong>, never at the root.</li>
+                <li>Subterms that did not change are returned as they are: no allocation.</li>
+                <li>Derived from the pattern definitions; nothing about evaluators is built in.</li>
+              </ul>
+              <p class="small muted">Inspired by Danvy and Nielsen, <em>Refocusing in Reduction Semantics</em> (2004).</p>
+            </div>
+          </div>
+          <aside class="notes">
+            Ninety seconds. The compiler recognizes `S = P &gt;&gt; S | _` where P is a context: some redex alternatives,
+            and some alternatives that descend through one constructor argument with transform-free conditions on
+            the others. Facts established away from the focus (a sibling is a value) survive a rewrite at the
+            focus, which is why resuming there is sound. When the context grammar does not decompose terms
+            uniquely, the machine may choose another valid redex than the naive order. Shapes it does not support
+            get a warning and the naive translation.
+          </aside>
+        </section>
+
+        <!-- ═════════════════════════════ 5 · Outlook ═════════════════════════════ -->
+
+        <section>
+          <p class="kicker">5 · Beyond evaluators</p>
+          <h2>In the same style: a shift-reduce parser</h2>
+          <script type="text/x-mlscript" id="parser-prelude">
+            pattern Ident = ("a" ..= "z") ~ (Ident | "")
+
+            data class Expr with
+              constructor
+                Id(name: Str)
+                Op(lhs: Expr, op: Str, rhs: Expr)
+          </script>
+          <script type="text/x-mlscript" class="recho" data-uses="parser-prelude" data-size="small">
+            pattern Reduce =
+              | [Ident as name, ..rest]               => [Id(name), ..rest]
+              | [Expr as e1, "+", Expr as e2, ..rest] => [Op(e1, "+", e2), ..rest]
+              | [Expr as e1, "+", ..Reduce as rest]   => [e1, "+", ..rest]
+              | ["(", Expr as e, ")", ..rest]         => [e, ..rest]
+              | ["(", ..Reduce as rest]               => ["(", ..rest]
+
+            pattern Parse = Reduce >> Parse | _
+
+            let tokens = ["a", "+", "(", "b", "+", "c", ")"]
+
+            if tokens is Parse([e]) then echo(e)
+          </script>
+          <p class="center muted">
+            Also in our test suite: regular expressions, record validators, normal-form checkers, list fusion, unification.
+          </p>
+          <aside class="notes">
+            One minute; skip the details if late. The input is an array of tokens, which doubles as the parse stack.
+            `..rest` is a lazy splice: it matches the rest of the array, and building `[e, ..rest]` does not copy it.
+            Each alternative is a reduction; the fixed point runs them until one expression is left. The other
+            examples are in the repository under the `ups` tests.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">5 · New ideas, emerging results</p>
+          <h2>Further ongoing work</h2>
+          <div class="cards two">
+            <div class="card">
+              <h4>Typing</h4>
+              <p>A pattern has a type, <code>Pattern[D, S, F]</code>: what it accepts, what it yields on success, what it yields on failure. Sound on paper (OOPSLA '26), but without chaining or fixed points, and not yet checked by the compiler.</p>
+            </div>
+            <div class="card">
+              <h4>Compilation by default</h4>
+              <p>Today, <code>@compile</code> is opt-in and recognizes context-shaped fixed points. Mutual recursion, non-unique decompositions and effects are the frontier.</p>
+            </div>
+            <div class="card">
+              <h4>When is a match exhaustive?</h4>
+              <p>Choice is settled: the order of alternatives never changes whether a pattern matches, only which output wins, the leftmost. A static exhaustiveness check for recursive patterns that transform is not.</p>
+            </div>
+            <div class="card">
+              <h4>How far does the style scale?</h4>
+              <p>Simplifiers, validators, parsers and evaluators work. Optimizer passes of our own compiler are next.</p>
+            </div>
+          </div>
+          <aside class="notes">
+            Two minutes. This is the NIER part: we would like the audience's views. Types: the OOPSLA '26 paper
+            types patterns as partial functions, with a domain, a codomain on success and a residual codomain on
+            failure, and proves soundness by elaboration into MLstruct; `P &gt;&gt; Q` chaining and fixed points are
+            outside that formal development, and the current compiler does not type check yet. Machine: the
+            refocusing side condition. Exhaustiveness: the paper leaves a general static check aside.
+          </aside>
+        </section>
+
+        <section class="closing">
+          <p class="kicker">Summary</p>
+          <h2>Pattern-oriented programming</h2>
+          <div class="cols" style="--cols: 1.15fr 1fr">
+            <ul>
+              <li>Patterns are <strong>first-class</strong>: named, recursive, higher-order.</li>
+              <li>They form a <strong>Boolean algebra</strong> and <strong>compose</strong> as partial functions.</li>
+              <li>Iterated to a <strong>fixed point</strong>, they are whole programs.</li>
+              <li>Compiled, a match is <strong>one pass</strong>, and a fixed point <strong>keeps its place</strong>.</li>
+            </ul>
+            <div>
+              <pre class="mls">
+pattern Value = Abs | Lit
+
+pattern Ctx(pattern Hole) =
+  | Hole
+  | Add(Ctx(Hole), _) | Add(Value, Ctx(Hole))
+  | App(Ctx(Hole), _) | App(Value, Ctx(Hole))
+
+pattern Step  = Ctx(Redex)
+pattern Steps = Step &gt;&gt; Steps | _</pre
+              >
+            </div>
+          </div>
+          <p class="thanks">Thank you. <span class="muted"><a href="github.com/hkust-taco/mlscript">github.com/hkust-taco/mlscript</a></span></p>
+          <aside class="notes">
+            Thirty seconds, then questions. Likely questions: typing (sound on paper, not yet in the compiler), relation to active patterns
+            and views (ours are a structured language the compiler analyses, not opaque functions), termination
+            (a fixed point may loop, like any recursive function), performance of patterns that are not fixed
+            points (`@compile` applies to them too).
+          </aside>
+        </section>
+
+        <!-- ═════════════════════════════ Backup ═════════════════════════════ -->
+
+        <section>
+          <p class="kicker">Backup</p>
+          <h2>Patterns validate, and are types</h2>
+          <script type="text/x-mlscript" class="recho" data-size="small">
+            pattern Person  = { name: Str, age: Int }
+
+            pattern People  = [] | [Person, ...People]
+
+            pattern Company = { name: Str, employees: People, parent: Company | null }
+
+            let acme = { name: "ACME", employees: [{ name: "Alice", age: 42 }], parent: null }
+
+            echo("valid:  ", { name: "ACME Labs", employees: [], parent: acme } is Company)
+
+            echo("invalid:", { name: "Shell", employees: [{ name: "Eve" }], parent: acme } is Company)
+          </script>
+          <div class="cols">
+            <p class="note">
+              <strong>Validation.</strong> One definition is the schema and its check, for data that arrives
+              untyped: JSON, messages, files.
+            </p>
+            <p class="note">
+              <strong>Types.</strong> The same definition is a type: after <code>input is Company</code>,
+              <code>input</code> has type <code>Company</code>. Specified in the paper, not yet checked here.
+            </p>
+          </div>
+          <p class="small muted">
+            On the five benchmarks of the OOPSLA '26 paper, the specifications are 1.6 to 3.9 times shorter than the
+            shortest of ArkType, TypeBox, Typia, Zod and XSLT.
+          </p>
+          <aside class="notes">
+            Backup, for questions about validation, typing, or comparisons with schema libraries. The paper writes
+            `Array[Person]`; here the list is a recursive tuple pattern. The box runs the naive matcher: `@compile`
+            does not support tuple patterns on this branch. Typing: a transformation-free pattern is a structural
+            refinement type; with transformations, a pattern has a domain, a codomain on success and a residual
+            codomain on failure.
+          </aside>
+        </section>
+
+        <section>
+          <p class="kicker">Backup</p>
+          <h2>String patterns are regular expressions</h2>
+          <div class="cols" style="--cols: 1.75fr 1fr">
+            <script type="text/x-mlscript" class="recho" data-size="small">
+              pattern Letter = "a" ..= "z" | "A" ..= "Z"
+              pattern Digit  = "0" ..= "9"
+              pattern Rest   = (Letter | Digit | "_") ~ Rest | ""
+              pattern Ident  = (Letter | "_") ~ Rest
+
+              pattern Email  =
+                ((Ident as n) ~ "@" ~ (Ident as h)) => [n, h]
+
+              echo("x_42" is Ident, "42x" is Ident)
+
+              if "ada@hk" is Email([n, h]) then echo(n, "at", h)
+            </script>
+            <table class="machine regex">
+              <thead>
+                <tr><th>regex</th><th>pattern</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>ab</td><td>"a" ~ "b"</td></tr>
+                <tr><td>a|b</td><td>"a" | "b"</td></tr>
+                <tr><td>[a-z]</td><td>"a" ..= "z"</td></tr>
+                <tr><td>a*</td><td>As = "a" ~ As | ""</td></tr>
+                <tr><td>(a)</td><td>"a" as x</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">
+            With recursion only on the right of <code>~</code>, string patterns describe exactly the regular
+            languages. The paper translates them into tree patterns over the list of characters, so that its one-pass
+            compiler applies to them: a regular-expression matcher that needs no engine of its own.
+          </p>
+          <aside class="notes">
+            Backup, for questions about strings, parsing or regular expressions. Literals, ranges, concatenation
+            `~`, alternatives, recursion, and `as` for capture groups. The translation gives every pattern a
+            parameter for what follows it, as a continuation. On this branch the box runs the naive matcher:
+            `@compile` rejects string concatenation ("not supported in pattern compilation").
+          </aside>
+        </section>
+      </div>
+      <footer class="deck-footer">Pattern-Oriented Programming in MLscript
+      · NIER 2026
+      · <a href="https://lptk.github.io/nier26-slides" target="_blank" rel="noopener noreferrer">lptk.github.io/nier26-slides</a>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+# The repository's `* eol=lf` converts line endings in every file without looking at its content,
+# which rewrites the CRLF byte pairs that images happen to contain.
+*.jpg binary
+*.png binary
